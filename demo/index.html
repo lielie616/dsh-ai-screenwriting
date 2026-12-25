@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'">
+<title>录音证词 · 双语交接演示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ec;color:#143a36;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:970px;margin:auto;padding:6vh 5%}header{display:flex;justify-content:space-between;border-bottom:2px solid;padding-bottom:12px;font:600 13px monospace;letter-spacing:1px}h1{font-size:clamp(30px,5vw,49px);letter-spacing:-1px;margin:26px 0 0}p{margin:8px 0 20px}button{font:inherit;padding:8px 16px;margin:0 6px 8px 0;background:transparent;color:inherit;border:1px solid #78928d;border-radius:7px;cursor:pointer}button:hover{background:#e1eae3}button[aria-pressed=true],.main{background:#124e46;color:white}textarea{background:white;width:100%;padding:14px;color:#183832;min-height:130px;border:1px solid #9fafa8;font:15px/1.6 monospace;border-radius:8px;resize:vertical}label,small{font-size:14px}#result{padding:13px 16px;background:#d4eee1;border-left:4px solid #247a59;margin:16px 0;font-weight:bold}#result.warn{background:#f8e0cf;border-color:#bd502b;color:#843217}.row{display:grid;grid-template-columns:36px 1fr 1fr;gap:15px;padding:16px 0;border-bottom:1px solid #b7c5bc;overflow-wrap:anywhere}.row b{font-family:monospace;color:#a44420}h2{font-size:19px}#note{font-weight:600}footer{margin-top:28px;color:#476460;font-size:13px}@media(max-width:590px){.row{grid-template-columns:26px 1fr}.row span:last-child{grid-column:2}button{font-size:14px;padding:6px 9px}}
+</style>
+<main>
+<header><span>DSH / REVIEW LAB</span><span>离线演示 · 03 场</span></header>
+<h1>谁拿到了录音？</h1>
+<p>你是交付前最后一位审读者。先查漏场，再判断弟弟手里的证据从何而来。</p>
+<nav><button>01 漏了一场</button><button>02 动作颠倒</button><button>03 已修订</button></nav>
+<label for="draft">英文稿可编辑，格式为场号 | 译文。切换示例将重置修改。</label>
+<textarea id="draft" spellcheck="false"></textarea>
+<div id="result" role="status"></div><section id="review"></section>
+<section id="decision" hidden><h2>中文与英文的交接方向一致吗？</h2>
+<button id="fix">退回修订</button><button class="main" id="ok">确认一致</button>
+<p id="note" aria-live="polite"></p></section>
+<footer>虚构素材 · 仅在本机检查场号 · 不调用 AI，不保存输入。请勿输入真实项目资料。</footer>
+</main>
+<script src="check.js"></script>
+<script>
+const cn=['诺拉从旧相机中取出录音。','诺拉把录音交给弟弟，要求他在听证会上播放。','听证会上，弟弟按下播放键。'];
+const en=['01 | Nora retrieves a recording from an old camera.','02 | Nora hands her brother the recording. “Play it at the hearing.”','03 | At the hearing, her brother presses play.'];
+const samples=[[en[0],en[2]],[en[0],'02 | Her brother hands Nora the recording.',en[2]],en].map(a=>a.join('\n'));
+const el=id=>document.getElementById(id), buttons=[...document.querySelectorAll('nav button')];
+function draw(){
+ const value=el('draft').value, {rows,errors}=inspectScenes(value);
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(samples[i]===value)));
+ el('result').textContent=errors.length?'暂停交付 · '+errors.join(' / '):'3 场结构一致 · 等待人工核对含义';
+ el('result').className=errors.length?'warn':'';
+ el('decision').hidden=errors.length>0;el('note').textContent='';
+ el('review').replaceChildren();
+ cn.forEach((line,i)=>{
+  const id='0'+(i+1), row=document.createElement('div');row.className='row';
+  [id,line,rows.filter(r=>r.id===id).map(r=>r.translation).join(' / ')||'缺少译文'].forEach((v,j)=>{
+    const cell=document.createElement(j?'span':'b');cell.textContent=v;row.append(cell);
+  });el('review').append(row);
+ });
+}
+function decide(accept){
+ const n=samples.indexOf(el('draft').value);
+ el('note').textContent=(accept?'你选择确认。':'你选择退回。')+(n===1?'案例提示：英文里弟弟把录音交给了诺拉，方向相反，应退回。':n===2?'案例提示：诺拉交出录音，弟弟接收并播放，交接方向一致。':'自定义稿没有标准答案，请逐项核实交出人、接收人与播放人。');
+}
+buttons.forEach((b,i)=>b.onclick=()=>{el('draft').value=samples[i];draw()});
+el('draft').oninput=draw;el('fix').onclick=()=>decide(false);el('ok').onclick=()=>decide(true);buttons[0].click();
+</script>
+</html>
